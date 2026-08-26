@@ -1,0 +1,1697 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manager — Tableau de bord</title>
+
+    <!-- 🔧 Cache-Control pour éviter la mise en cache -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        html {
+            scroll-behavior: smooth;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #333;
+            background: #f8f9fa;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        a {
+            text-decoration: none;
+            color: inherit;
+        }
+        
+        ul {
+            list-style: none;
+        }
+        
+         :root {
+            --primary: #1a56db;
+            --primary-dark: #1340a8;
+            --green: #1b8a4e;
+            --text: #1f2937;
+            --muted: #6b7280;
+            --border: #e5e7eb;
+            --radius: 12px;
+            --shadow: 0 4px 16px rgba(0, 0, 0, .08);
+            --shadow-lg: 0 12px 32px rgba(0, 0, 0, .14);
+        }
+        /* NAVBAR */
+        
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: #111827;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, .3);
+            padding: 0 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 64px;
+        }
+        
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #fff;
+        }
+        
+        .brand img {
+            height: 105px;
+            width: auto;
+            object-fit: contain;
+        }
+        
+        .nav-toggle {
+            display: none;
+            flex-direction: column;
+            gap: 5px;
+            cursor: pointer;
+            background: none;
+            border: none;
+            padding: 4px;
+        }
+        
+        .nav-toggle span {
+            display: block;
+            width: 24px;
+            height: 2px;
+            background: #fff;
+            border-radius: 2px;
+            transition: .3s;
+        }
+        
+        .nav-toggle.open span:nth-child(1) {
+            transform: translateY(7px) rotate(45deg);
+        }
+        
+        .nav-toggle.open span:nth-child(2) {
+            opacity: 0;
+        }
+        
+        .nav-toggle.open span:nth-child(3) {
+            transform: translateY(-7px) rotate(-45deg);
+        }
+        
+        .nav-menu {
+            display: flex;
+            align-items: center;
+            gap: .25rem;
+        }
+        
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: .4rem;
+            color: #d1d5db;
+            font-weight: 500;
+            font-size: .9rem;
+            padding: .45rem .8rem;
+            border-radius: 8px;
+            transition: background .2s, color .2s;
+        }
+        
+        .nav-link:hover,
+        .nav-link.active {
+            background: rgba(255, 255, 255, .1);
+            color: #fff;
+        }
+        
+        .nav-link.danger {
+            color: #f87171;
+        }
+        
+        .nav-link.danger:hover {
+            background: rgba(248, 113, 113, .15);
+        }
+        
+        .nav-link svg {
+            width: 16px;
+            height: 16px;
+        }
+        /* MESSAGES */
+        
+        .messages {
+            padding: .75rem 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: .5rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .alert {
+            display: flex;
+            align-items: center;
+            gap: .75rem;
+            padding: .75rem 1rem;
+            border-radius: 8px;
+            font-size: .9rem;
+            font-weight: 500;
+        }
+        
+        .alert-success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        
+        .alert-error,
+        .alert-danger {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        
+        .alert-info {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+        
+        .alert svg {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+        }
+        
+        .alert-close {
+            margin-left: auto;
+            cursor: pointer;
+            background: none;
+            border: none;
+            color: inherit;
+            font-size: 1.1rem;
+            opacity: .6;
+        }
+        
+        .alert-close:hover {
+            opacity: 1;
+        }
+        /* LAYOUT */
+        
+        .dashboard-container {
+            display: flex;
+            min-height: calc(100vh - 64px);
+        }
+        
+        .main-content {
+            flex: 1;
+            padding: 30px;
+            background: #f8f9fa;
+            min-width: 0;
+            width: 100%;
+        }
+        /* PAGE HEADER */
+        
+        .page-header {
+            background: white;
+            padding: 25px 30px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            border-left: 5px solid var(--primary);
+        }
+        
+        .page-header h1 {
+            font-size: 1.6rem;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .page-header h1 svg {
+            width: 28px;
+            height: 28px;
+            fill: var(--primary);
+        }
+        
+        .user-info {
+            text-align: right;
+        }
+        
+        .user-name {
+            font-weight: 600;
+            color: var(--text);
+        }
+        
+        .user-role {
+            font-size: .85rem;
+            color: var(--muted);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            justify-content: flex-end;
+        }
+        
+        .user-role svg {
+            width: 14px;
+            height: 14px;
+            fill: var(--muted);
+        }
+        /* STATS GRID */
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 20px 15px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            text-align: center;
+            transition: transform 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-lg);
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(135deg, var(--primary), #0891b2);
+        }
+        
+        .stat-number {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+        
+        .stat-label {
+            color: var(--muted);
+            font-size: .7rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 5px;
+        }
+        /* SECTIONS */
+        
+        .section {
+            background: white;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+        
+        .section-header {
+            padding: 18px 25px;
+            border-bottom: 2px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .section-header h3 {
+            margin: 0;
+            color: var(--text);
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .section-header h3 svg {
+            width: 18px;
+            height: 18px;
+            fill: var(--primary);
+        }
+        
+        .section-body {
+            padding: 20px 25px;
+        }
+        /* QUICK ACTIONS */
+        
+        .quick-actions {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .action-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 30px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all .3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: linear-gradient(135deg, var(--primary), #0891b2);
+            color: white;
+            font-size: .9rem;
+        }
+        
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(26, 86, 219, 0.3);
+        }
+        
+        .action-btn svg {
+            width: 16px;
+            height: 16px;
+            fill: white;
+        }
+        
+        .action-btn.success {
+            background: linear-gradient(135deg, #059669, #10b981);
+        }
+        
+        .action-btn.warning {
+            background: linear-gradient(135deg, #d97706, #f59e0b);
+        }
+        
+        .action-btn.danger {
+            background: linear-gradient(135deg, #dc2626, #ef4444);
+        }
+        /* TABLES */
+        
+        .table-responsive {
+            overflow-x: auto;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: .9rem;
+        }
+        
+        th {
+            background: #f8fafc;
+            padding: 14px 12px;
+            text-align: left;
+            font-weight: 600;
+            color: var(--text);
+            border-bottom: 2px solid var(--border);
+        }
+        
+        td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        tr:hover {
+            background: #f8fafc;
+        }
+        /* BADGES */
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: .75rem;
+            font-weight: 600;
+        }
+        
+        .badge-success {
+            background: linear-gradient(135deg, #059669, #10b981);
+            color: white;
+        }
+        
+        .badge-warning {
+            background: linear-gradient(135deg, #d97706, #f59e0b);
+            color: white;
+        }
+        
+        .badge-danger {
+            background: linear-gradient(135deg, #dc2626, #ef4444);
+            color: white;
+        }
+        
+        .badge-info {
+            background: linear-gradient(135deg, #0891b2, #06b6d4);
+            color: white;
+        }
+        
+        .badge-primary {
+            background: linear-gradient(135deg, var(--primary), #0891b2);
+            color: white;
+        }
+        
+        .badge-secondary {
+            background: #6b7280;
+            color: white;
+        }
+        /* BTN ICONS */
+        
+        .btn-retirer {
+            background: linear-gradient(135deg, #dc2626, #ef4444);
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 25px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+        }
+        
+        .btn-retirer:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(220, 38, 38, 0.3);
+        }
+        
+        .btn-retirer svg {
+            width: 14px;
+            height: 14px;
+            fill: white;
+        }
+        
+        .btn-icon {
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all .3s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 3px;
+        }
+        
+        .btn-icon svg {
+            width: 14px;
+            height: 14px;
+            fill: white;
+        }
+        
+        .btn-icon.edit {
+            background: #f59e0b;
+        }
+        
+        .btn-icon.edit:hover {
+            background: #d97706;
+            transform: scale(1.1);
+        }
+        
+        .btn-icon.delete {
+            background: #ef4444;
+        }
+        
+        .btn-icon.delete:hover {
+            background: #dc2626;
+            transform: scale(1.1);
+        }
+        
+        .btn-icon.assign {
+            background: var(--primary);
+        }
+        
+        .btn-icon.assign:hover {
+            background: #0891b2;
+            transform: scale(1.1);
+        }
+        /* CARDS GRID */
+        
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .card-item {
+            background: white;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 20px;
+            transition: transform 0.3s;
+            border-left: 4px solid var(--primary);
+        }
+        
+        .card-item:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-lg);
+        }
+        
+        .card-title {
+            font-weight: 700;
+            font-size: 1rem;
+            color: var(--text);
+            margin-bottom: 10px;
+        }
+        
+        .card-detail {
+            font-size: 0.85rem;
+            color: var(--muted);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .card-detail svg {
+            width: 16px;
+            height: 16px;
+            fill: var(--primary);
+        }
+        /* ROW */
+        
+        .row {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+        
+        @media (max-width: 900px) {
+            .row {
+                grid-template-columns: 1fr;
+            }
+        }
+        /* PAGINATION */
+        
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .page-link {
+            padding: 6px 14px;
+            background: white;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            color: var(--primary);
+            transition: all .3s;
+            font-size: .9rem;
+        }
+        
+        .page-link:hover,
+        .page-link.active {
+            background: linear-gradient(135deg, var(--primary), #0891b2);
+            color: white;
+            border-color: transparent;
+        }
+        /* MODAL */
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            backdrop-filter: blur(4px);
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.show {
+            display: flex !important;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: var(--radius);
+            width: 90%;
+            max-width: 550px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-lg);
+            animation: modalSlideIn 0.3s ease;
+        }
+        
+        @keyframes modalSlideIn {
+            from {
+                transform: translateY(-30px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        
+        .modal-header {
+            padding: 20px 25px;
+            background: linear-gradient(135deg, var(--primary), #0891b2);
+            color: white;
+            border-radius: var(--radius) var(--radius) 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .modal-header h2 {
+            margin: 0;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .modal-header h2 svg {
+            width: 22px;
+            height: 22px;
+            fill: white;
+        }
+        
+        .modal-close {
+            font-size: 1.5rem;
+            cursor: pointer;
+            background: none;
+            border: none;
+            color: white;
+            line-height: 1;
+            padding: 0 4px;
+            transition: transform 0.3s;
+        }
+        
+        .modal-close:hover {
+            transform: scale(1.2);
+        }
+        
+        .modal-body {
+            padding: 25px;
+        }
+        
+        .modal-footer {
+            padding: 15px 25px;
+            border-top: 2px solid var(--border);
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+        /* FORMS */
+        
+        .form-group {
+            margin-bottom: 18px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 7px;
+            font-weight: 600;
+            color: var(--text);
+            font-size: .9rem;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 11px 14px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            font-size: .9rem;
+            transition: all .3s;
+            font-family: inherit;
+        }
+        
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(26, 86, 219, .15);
+        }
+        
+        select.form-control {
+            cursor: pointer;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        .form-text {
+            display: block;
+            margin-top: 5px;
+            font-size: 0.8rem;
+            color: var(--muted);
+        }
+        
+        .btn-secondary {
+            padding: 10px 20px;
+            background: #9ca3af;
+            border: none;
+            border-radius: 30px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: .9rem;
+        }
+        
+        .btn-success {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #059669, #10b981);
+            border: none;
+            border-radius: 30px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: .9rem;
+        }
+        
+        .btn-warning {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #d97706, #f59e0b);
+            border: none;
+            border-radius: 30px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: .9rem;
+        }
+        
+        .btn-danger {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #dc2626, #ef4444);
+            border: none;
+            border-radius: 30px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: .9rem;
+        }
+        
+        .btn-success svg,
+        .btn-warning svg,
+        .btn-danger svg {
+            width: 14px;
+            height: 14px;
+            fill: white;
+        }
+        /* FOOTER */
+        
+        .footer {
+            background: #111827;
+            color: #9ca3af;
+            padding: 3rem 1.5rem 1.5rem;
+            margin-top: auto;
+        }
+        
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1.5fr 1fr;
+            gap: 2rem;
+            max-width: 1200px;
+            margin: 0 auto 2rem;
+        }
+        
+        .footer-brand {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: .75rem;
+        }
+        
+        .footer-desc {
+            font-size: .88rem;
+            line-height: 1.7;
+        }
+        
+        .footer-title {
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+        
+        .footer-links li {
+            margin-bottom: .6rem;
+        }
+        
+        .footer-links a {
+            font-size: .88rem;
+            color: #9ca3af;
+            transition: color .2s;
+            display: flex;
+            align-items: center;
+            gap: .4rem;
+        }
+        
+        .footer-links a:hover {
+            color: #fff;
+        }
+        
+        .footer-links svg {
+            width: 14px;
+            height: 14px;
+            flex-shrink: 0;
+        }
+        
+        .social-row {
+            display: flex;
+            gap: 1rem;
+            margin-top: .5rem;
+        }
+        
+        .social-row a {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, .08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background .2s, transform .2s;
+        }
+        
+        .social-row a:hover {
+            background: var(--primary);
+            transform: translateY(-3px);
+        }
+        
+        .social-row svg {
+            width: 18px;
+            height: 18px;
+            fill: #fff;
+        }
+        
+        .footer-copy {
+            text-align: center;
+            font-size: .82rem;
+            border-top: 1px solid #1f2937;
+            padding-top: 1.5rem;
+        }
+        /* RESPONSIVE */
+        
+        @media (max-width: 900px) {
+            .footer-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard-container {
+                flex-direction: column;
+            }
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .row {
+                grid-template-columns: 1fr;
+            }
+            .cards-grid {
+                grid-template-columns: 1fr;
+            }
+            .nav-toggle {
+                display: flex;
+            }
+            .nav-menu {
+                display: none;
+                position: absolute;
+                top: 64px;
+                left: 0;
+                right: 0;
+                background: #1f2937;
+                flex-direction: column;
+                align-items: stretch;
+                padding: .75rem 1rem;
+                gap: .25rem;
+            }
+            .nav-menu.open {
+                display: flex;
+            }
+            .nav-link {
+                justify-content: flex-start;
+            }
+            .footer-grid {
+                grid-template-columns: 1fr;
+            }
+            .form-row {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
+            .modal-content {
+                max-width: 95%;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .stats-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            .stat-number {
+                font-size: 1.3rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ── NAVBAR ── -->
+    <nav class="navbar">
+        <a class="brand" href="{% url 'accueil' %}">
+            <img src="{% static 'profil/logo.png' %}" alt="Immo Gestion">
+        </a>
+        <button class="nav-toggle" id="navToggle"><span></span><span></span><span></span></button>
+        <ul class="nav-menu" id="navMenu">
+            <li><a class="nav-link" href="{% url 'accueil' %}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg> Accueil</a></li>
+            <li><a class="nav-link" href="{% url 'propos' %}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v2z"/></svg> À propos</a></li>
+            <li><a class="nav-link active" href="{% url 'manager' %}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg> Dashboard</a></li>
+            <li><a class="nav-link danger" href="{% url 'deconnexion' %}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5-5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg> Déconnexion</a></li>
+        </ul>
+    </nav>
+
+    <!-- MESSAGES -->
+    {% if messages %}
+    <div class="messages">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }}">
+            {% if 'success' in message.tags %}
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg> {% elif 'error' in message.tags or 'danger' in message.tags %}
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg> {% else %}
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg> {% endif %} {{ message }}
+            <button class="alert-close" onclick="this.parentElement.remove()">&#x2715;</button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="dashboard-container">
+        <div class="main-content">
+
+            <!-- PAGE HEADER -->
+            <div class="page-header">
+                <div>
+                    <h1><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg> Tableau de bord Manager</h1>
+                    <p style="color:var(--muted);margin-top:8px">{{ mois_courant|default:"Juin 2026" }}</p>
+                </div>
+                <div style="display:flex; align-items:center; gap:15px;">
+                    <button onclick="location.reload(true)" style="background:var(--primary); color:white; border:none; padding:8px 20px; border-radius:30px; cursor:pointer; font-weight:600;">
+                        🔄 Rafraîchir
+                    </button>
+                    <div class="user-info">
+                        <div class="user-name">{{ manager_nom }}</div>
+                        <div class="user-role"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg> Manager</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STATS CARDS -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-number">{{ total_utilisateurs|default:"0" }}</div>
+                    <div class="stat-label">Total utilisateurs</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">{{ total_bailleurs|default:"0" }}</div>
+                    <div class="stat-label">Bailleurs</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">{{ total_agents|default:"0" }}</div>
+                    <div class="stat-label">Agents</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">{{ total_clients|default:"0" }}</div>
+                    <div class="stat-label">Clients</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">{{ total_proprietes_publiees|default:"0" }}</div>
+                    <div class="stat-label">Propriétés publiées</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">{{ total_annonces_attente|default:"0" }}</div>
+                    <div class="stat-label">Annonces en attente</div>
+                </div>
+            </div>
+
+            <!-- ════════════════════════════════════════════════════════════════ -->
+            <!-- EF-D5: LISTE DES UTILISATEURS -->
+            <!-- ════════════════════════════════════════════════════════════════ -->
+            <div class="section">
+                <div class="section-header">
+                    <h3><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg> Liste des utilisateurs</h3>
+                    <button class="action-btn" onclick="openModal('ajouterUtilisateur')" style="padding: 8px 18px; font-size: 0.85rem;">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+                        Ajouter
+                    </button>
+                </div>
+                <div class="section-body">
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Utilisateur</th>
+                                    <th>Email</th>
+                                    <th>Rôle</th>
+                                    <th>Téléphone</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for user in utilisateurs %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ user.first_name }} {{ user.last_name }}</strong>
+                                        <br>
+                                        <small style="color:var(--muted)">@{{ user.username }}</small>
+                                    </td>
+                                    <td>{{ user.email }}</td>
+                                    <td>
+                                        {% if user.profil.role == 'manager' %}
+                                        <span class="badge badge-primary">Manager</span> {% elif user.profil.role == 'agent' %}
+                                        <span class="badge badge-info">Agent</span> {% elif user.profil.role == 'bailleur' %}
+                                        <span class="badge badge-warning">Bailleur</span> {% elif user.profil.role == 'client' %}
+                                        <span class="badge badge-success">Client</span> {% else %}
+                                        <span class="badge badge-secondary">{{ user.profil.role }}</span> {% endif %}
+                                    </td>
+                                    <td>{{ user.profil.telephone|default:"-" }}</td>
+                                    <td>
+                                        <button class="btn-icon edit" onclick="openEditModal('{{ user.id }}', '{{ user.username }}', '{{ user.email }}', '{{ user.first_name }}', '{{ user.last_name }}', '{{ user.profil.role }}', '{{ user.profil.telephone|default:'' }}', '{{ user.profil.adresse|default:'' }}')"
+                                            title="Modifier">
+                                            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+                                        </button>
+                                        <form method="POST" style="display:inline;" onsubmit="return confirm('Supprimer cet utilisateur ?');">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="supprimer_utilisateur">
+                                            <input type="hidden" name="user_id" value="{{ user.id }}">
+                                            <button type="submit" class="btn-icon delete" title="Supprimer">
+                                                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" style="text-align:center;color:var(--muted);padding:30px;">Aucun utilisateur enregistré</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    {% if utilisateurs.has_other_pages %}
+                    <div class="pagination">
+                        {% if utilisateurs.has_previous %}
+                        <a class="page-link" href="?page_utilisateurs={{ utilisateurs.previous_page_number }}&t={{ timestamp }}">&laquo;</a> {% endif %} {% for i in utilisateurs.paginator.page_range %} {% if utilisateurs.number == i %}
+                        <span class="page-link active">{{ i }}</span> {% else %}
+                        <a class="page-link" href="?page_utilisateurs={{ i }}&t={{ timestamp }}">{{ i }}</a> {% endif %} {% endfor %} {% if utilisateurs.has_next %}
+                        <a class="page-link" href="?page_utilisateurs={{ utilisateurs.next_page_number }}&t={{ timestamp }}">&raquo;</a> {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- ════════════════════════════════════════════════════════════════ -->
+            <!-- EF-D7: STATISTIQUES -->
+            <!-- ════════════════════════════════════════════════════════════════ -->
+            <div class="row">
+                <div class="section">
+                    <div class="section-header">
+                        <h3><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg> Propriétés par type</h3>
+                        <span class="badge badge-info" id="refreshTime">Mis à jour: {{ timestamp }}</span>
+                    </div>
+                    <div class="section-body">
+                        <div class="table-responsive">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Type</th>
+                                        <th>Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in proprietes_par_type %}
+                                    <tr>
+                                        <td>{{ item.type }}</td>
+                                        <td><span class="badge badge-primary">{{ item.total }}</span></td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="2" style="text-align:center;color:var(--muted)">Aucune donnée</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div style="text-align:center; margin-top:15px;">
+                            <button onclick="location.reload(true)" style="background:var(--primary); color:white; border:none; padding:6px 18px; border-radius:30px; cursor:pointer; font-weight:600; font-size:0.85rem;">
+                                🔄 Rafraîchir
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-header">
+                        <h3><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg> Annonces en attente</h3>
+                        <span class="badge badge-warning">{{ total_annonces_attente }}</span>
+                    </div>
+                    <div class="section-body">
+                        <p style="color:var(--muted);font-size:.9rem">
+                            {{ total_annonces_attente }} annonce(s) déposée(s) par des bailleurs attendent la validation d'un agent.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- EF-D7 (2/3): VISITES PAR MOIS -->
+            <div class="section">
+                <div class="section-header">
+                    <h3><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7v-5z"/></svg> Visites demandées par mois</h3>
+                </div>
+                <div class="section-body">
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Mois</th>
+                                    <th>Visites</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for m in visites_par_mois %}
+                                <tr>
+                                    <td>{{ m.mois }}</td>
+                                    <td><span class="badge badge-info">{{ m.total }}</span></td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="2" style="text-align:center;color:var(--muted)">Aucune donnée</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ════════════════════════════════════════════════════════════════ -->
+            <!-- EF-D8: RETIRER UNE ANNONCE PUBLIÉE -->
+            <!-- ════════════════════════════════════════════════════════════════ -->
+            <div class="section">
+                <div class="section-header">
+                    <h3><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg> Annonces publiées (retirer)</h3>
+                    <span class="badge badge-success">{{ annonces_publiees|length }} publiée{{ annonces_publiees|pluralize:"s" }}</span>
+                </div>
+                <div class="section-body">
+                    {% if annonces_publiees %}
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Type</th>
+                                    <th>Adresse</th>
+                                    <th>Bailleur</th>
+                                    <th>Prix</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for annonce in annonces_publiees %}
+                                <tr>
+                                    <td>{{ annonce.get_type_bien_display }}</td>
+                                    <td>{{ annonce.adresse|truncatechars:30 }}</td>
+                                    <td>{{ annonce.bailleur.first_name }} {{ annonce.bailleur.last_name }}</td>
+                                    <td>{{ annonce.prix|floatformat:0 }} FCFA</td>
+                                    <td>
+                                        <form method="POST" onsubmit="return confirm('Retirer cette annonce de la publication ?');">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="retirer_annonce">
+                                            <input type="hidden" name="annonce_id" value="{{ annonce.id }}">
+                                            <button type="submit" class="btn-retirer">
+                                                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+                                                Retirer
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" style="text-align:center;color:var(--muted);padding:30px;">Aucune annonce publiée</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p style="text-align:center;color:var(--muted);padding:20px;">Aucune annonce publiée disponible.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- DÉTAIL DES ANNONCES EN ATTENTE -->
+            {% if annonces_en_attente %}
+            <div class="section">
+                <div class="section-header">
+                    <h3><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg> Détail des annonces en attente</h3>
+                </div>
+                <div class="section-body">
+                    <div class="cards-grid">
+                        {% for annonce in annonces_en_attente %}
+                        <div class="card-item">
+                            <div class="card-title">{{ annonce.get_type_bien_display }} - {{ annonce.prix|floatformat:0 }} FCFA</div>
+                            <div class="card-detail">
+                                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/></svg> {{ annonce.adresse|truncatechars:40 }}
+                            </div>
+                            <div class="card-detail">
+                                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4z"/></svg> Bailleur: {{ annonce.bailleur.first_name }} {{ annonce.bailleur.last_name }}
+                            </div>
+                            <div class="card-detail">
+                                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg> Déposée le: {{ annonce.date_creation|date:"d/m/Y" }}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- ACTIONS RAPIDES -->
+            <div class="section">
+                <div class="section-header">
+                    <h3><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 3h-2v10h2V3zm4.83 2.17l-1.42 1.42C17.99 7.86 19 9.81 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.19 1.01-4.14 2.59-5.42L6.17 5.17C4.23 6.82 3 9.26 3 12c0 4.97 4.03 9 9 9s9-4.03 9-9c0-2.74-1.23-5.18-3.17-6.83z"/></svg>                        Actions rapides</h3>
+                </div>
+                <div class="section-body">
+                    <div class="quick-actions">
+                        <button class="action-btn" onclick="openModal('ajouterUtilisateur')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg> Ajouter utilisateur</button>
+                        <button class="action-btn success" onclick="openModal('affecterClient')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-1 .05 1.16.84 2 1.87 2 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg> Affecter client</button>
+                        <button class="action-btn warning" onclick="openModal('reaffecterClient')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 8V4l8 8-8 8v-4H4V8z"/></svg> Réaffecter client</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════════════════ -->
+    <!-- MODAL AJOUTER UTILISATEUR -->
+    <!-- ════════════════════════════════════════════════════════════════ -->
+    <div id="modalAjouterUtilisateur" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg> Ajouter un utilisateur</h2>
+                <button class="modal-close" onclick="closeModal('ajouterUtilisateur')">✕</button>
+            </div>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="ajouter_utilisateur">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>Rôle</label>
+                        <select name="role" class="form-control" required>
+                            <option value="">-- Sélectionner --</option>
+                            <option value="client">Client</option>
+                            <option value="agent">Agent</option>
+                            <option value="bailleur">Bailleur</option>
+                            <option value="manager">Manager</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Nom</label>
+                            <input type="text" name="nom" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Prénom</label>
+                            <input type="text" name="prenom" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" name="email" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Nom d'utilisateur</label>
+                        <input type="text" name="username" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Téléphone</label>
+                        <input type="tel" name="telephone" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label>Adresse</label>
+                        <input type="text" name="adresse" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label>Mot de passe</label>
+                        <input type="password" name="password" class="form-control" value="Passer@123">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" onclick="closeModal('ajouterUtilisateur')">Annuler</button>
+                    <button type="submit" class="btn-success"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg> Ajouter</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════════════════ -->
+    <!-- MODAL MODIFIER UTILISATEUR -->
+    <!-- ════════════════════════════════════════════════════════════════ -->
+    <div id="modalModifierUtilisateur" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg> Modifier l'utilisateur</h2>
+                <button class="modal-close" onclick="closeModal('modifierUtilisateur')">✕</button>
+            </div>
+            <form method="post" id="editUserForm">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="modifier_utilisateur">
+                <input type="hidden" name="user_id" id="edit_user_id">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>Rôle</label>
+                        <select name="role" id="edit_role" class="form-control" required>
+                            <option value="">-- Sélectionner --</option>
+                            <option value="client">Client</option>
+                            <option value="agent">Agent</option>
+                            <option value="bailleur">Bailleur</option>
+                            <option value="manager">Manager</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Nom</label>
+                            <input type="text" name="nom" id="edit_nom" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Prénom</label>
+                            <input type="text" name="prenom" id="edit_prenom" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" name="email" id="edit_email" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Nom d'utilisateur</label>
+                        <input type="text" name="username" id="edit_username" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Téléphone</label>
+                        <input type="tel" name="telephone" id="edit_telephone" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label>Adresse</label>
+                        <input type="text" name="adresse" id="edit_adresse" class="form-control">
+                    </div>
+                    <div class="form-group" style="border-top: 2px dashed var(--border); padding-top: 15px; margin-top: 5px;">
+                        <label style="display: flex; align-items: center; gap: 8px;">
+                            <svg viewBox="0 0 24 24" fill="currentColor" style="width:18px;height:18px;"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+                            Mot de passe
+                            <span style="font-weight: 400; color: var(--muted); font-size: 0.8rem;">(laisser vide pour ne pas changer)</span>
+                        </label>
+                        <input type="password" name="password" id="edit_password" class="form-control" placeholder="Nouveau mot de passe (optionnel)">
+                        <small class="form-text">Minimum 8 caractères</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" onclick="closeModal('modifierUtilisateur')">Annuler</button>
+                    <button type="submit" class="btn-warning">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg>
+                        Modifier
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════════════════ -->
+    <!-- MODAL AFFECTER CLIENT -->
+    <!-- ════════════════════════════════════════════════════════════════ -->
+    <div id="modalAffecterClient" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-1 .05 1.16.84 2 1.87 2 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>                    Affecter un client</h2>
+                <button class="modal-close" onclick="closeModal('affecterClient')">✕</button>
+            </div>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="affecter_client">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>Client</label>
+                        <select name="client_id" class="form-control" required>
+                            <option value="">-- Sélectionner --</option>
+                            {% for cli in liste_clients %}
+                            <option value="{{ cli.id }}">{{ cli.first_name }} {{ cli.last_name }} ({{ cli.email }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Agent</label>
+                        <select name="agent_id" class="form-control" required>
+                            <option value="">-- Sélectionner --</option>
+                            {% for ag in liste_agents %}
+                            <option value="{{ ag.id }}">{{ ag.first_name }} {{ ag.last_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" onclick="closeModal('affecterClient')">Annuler</button>
+                    <button type="submit" class="btn-success"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg> Affecter</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════════════════ -->
+    <!-- MODAL RÉAFFECTER CLIENT -->
+    <!-- ════════════════════════════════════════════════════════════════ -->
+    <div id="modalReaffecterClient" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 8V4l8 8-8 8v-4H4V8z"/></svg> Réaffecter un client</h2>
+                <button class="modal-close" onclick="closeModal('reaffecterClient')">✕</button>
+            </div>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="reaffecter_client">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>Client</label>
+                        <select name="client_id" class="form-control" required>
+                            <option value="">-- Sélectionner --</option>
+                            {% for cli in liste_clients %}
+                            <option value="{{ cli.id }}">{{ cli.first_name }} {{ cli.last_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Nouvel agent</label>
+                        <select name="nouvel_agent_id" class="form-control" required>
+                            <option value="">-- Sélectionner --</option>
+                            {% for ag in liste_agents %}
+                            <option value="{{ ag.id }}">{{ ag.first_name }} {{ ag.last_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" onclick="closeModal('reaffecterClient')">Annuler</button>
+                    <button type="submit" class="btn-warning"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 8V4l8 8-8 8v-4H4V8z"/></svg> Réaffecter</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <div class="footer-grid">
+            <div>
+                <div class="footer-brand">🏠 Agence Immobilière</div>
+                <p class="footer-desc">Votre partenaire de confiance pour tous vos projets immobiliers au Burkina Faso.</p>
+            </div>
+            <div>
+                <div class="footer-title">Liens rapides</div>
+                <ul class="footer-links">
+                    <li><a href="{% url 'accueil' %}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg> Accueil</a></li>
+                    <li><a href="{% url 'propos' %}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg> À propos</a></li>
+                </ul>
+            </div>
+            <div>
+                <div class="footer-title">Contact</div>
+                <ul class="footer-links">
+                    <li><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>                        +226 54 79 14 68</li>
+                    <li><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg> sebgoelvis842@gmail.com</li>
+                    <li><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg> Ouagadougou,
+                        Burkina Faso</li>
+                </ul>
+            </div>
+            <div>
+                <div class="footer-title">Suivez-nous</div>
+                <div class="social-row">
+                    <a href="#"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"/></svg></a>
+                    <a href="#"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>
+                    <a href="#"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg></a>
+                    <a href="#"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg></a>
+                </div>
+            </div>
+        </div>
+        <div class="footer-copy">
+            <p>&copy; {% now "Y" %} Agence Immobilière — SEBGO ELVIS. Tous droits réservés.</p>
+        </div>
+    </footer>
+
+    <script>
+        // ── Hamburger menu ──
+        const toggle = document.getElementById('navToggle');
+        const menu = document.getElementById('navMenu');
+        if (toggle) {
+            toggle.addEventListener('click', () => {
+                toggle.classList.toggle('open');
+                menu.classList.toggle('open');
+            });
+        }
+
+        // ── Fermer le menu en cliquant à l'extérieur ──
+        document.addEventListener('click', (e) => {
+            if (menu && toggle && !menu.contains(e.target) && !toggle.contains(e.target)) {
+                menu.classList.remove('open');
+                toggle.classList.remove('open');
+            }
+        });
+
+        // ── Modals ──
+        function openModal(name) {
+            const id = 'modal' + name.charAt(0).toUpperCase() + name.slice(1);
+            const el = document.getElementById(id);
+            if (el) {
+                el.style.display = 'flex';
+                el.classList.add('show');
+            }
+        }
+
+        function closeModal(name) {
+            const id = 'modal' + name.charAt(0).toUpperCase() + name.slice(1);
+            const el = document.getElementById(id);
+            if (el) {
+                el.style.display = 'none';
+                el.classList.remove('show');
+            }
+        }
+
+        // ── Fermer en cliquant à l'extérieur ──
+        window.addEventListener('click', function(event) {
+            if (event.target.classList.contains('modal')) {
+                event.target.style.display = 'none';
+                event.target.classList.remove('show');
+            }
+        });
+
+        // ── Fermer avec Échap ──
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal').forEach(function(m) {
+                    m.style.display = 'none';
+                    m.classList.remove('show');
+                });
+            }
+        });
+
+        // ── Ouvrir le modal de modification ──
+        function openEditModal(id, username, email, prenom, nom, role, telephone, adresse) {
+            document.getElementById('edit_user_id').value = id || '';
+            document.getElementById('edit_username').value = username || '';
+            document.getElementById('edit_email').value = email || '';
+            document.getElementById('edit_prenom').value = prenom || '';
+            document.getElementById('edit_nom').value = nom || '';
+            document.getElementById('edit_telephone').value = telephone || '';
+            document.getElementById('edit_adresse').value = adresse || '';
+            document.getElementById('edit_password').value = '';
+
+            const roleSelect = document.getElementById('edit_role');
+            if (roleSelect) {
+                const roleMap = {
+                    'manager': 'manager',
+                    'agent': 'agent',
+                    'bailleur': 'bailleur',
+                    'client': 'client',
+                    'Manager': 'manager',
+                    'Agent': 'agent',
+                    'Bailleur': 'bailleur',
+                    'Client': 'client'
+                };
+                roleSelect.value = roleMap[role] || '';
+            }
+
+            openModal('modifierUtilisateur');
+        }
+
+        // ── Forcer le rechargement après une action ──
+        document.addEventListener('DOMContentLoaded', function() {
+            const successMessages = document.querySelectorAll('.alert-success');
+            if (successMessages.length > 0) {
+                setTimeout(function() {
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('t', Date.now());
+                    window.location.href = url.toString();
+                }, 2000);
+            }
+        });
+    </script>
+</body>
+
+</html>     openModal('modifierUtilisateur');
+        }
+
+        // ── Forcer le rechargement après une action ──
+        document.addEventListener('DOMContentLoaded', function() {
+            const successMessages = document.querySelectorAll('.alert-success');
+            if (successMessages.length > 0) {
+                setTimeout(function() {
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('t', Date.now());
+                    window.location.href = url.toString();
+                }, 2000);
+            }
+        });
+    </script>
+</body>
+
+</html>

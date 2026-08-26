@@ -1,0 +1,936 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inscription — Agence Immobilière</title>
+    <style>
+        /* ── RESET & BASE (identique accueil) ── */
+        
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        html {
+            scroll-behavior: smooth;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #333;
+            background: #f8f9fa;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        a {
+            text-decoration: none;
+            color: inherit;
+        }
+        
+        img {
+            display: block;
+            max-width: 100%;
+        }
+        
+        ul {
+            list-style: none;
+        }
+        /* ── VARIABLES (identique accueil) ── */
+        
+         :root {
+            --primary: #1a56db;
+            --primary-dark: #1340a8;
+            --green: #1b8a4e;
+            --green-light: #d1fae5;
+            --blue-light: #dbeafe;
+            --text: #1f2937;
+            --muted: #6b7280;
+            --border: #e5e7eb;
+            --radius: 12px;
+            --shadow: 0 4px 16px rgba(0, 0, 0, .08);
+            --shadow-lg: 0 12px 32px rgba(0, 0, 0, .14);
+        }
+        /* ── NAVBAR (identique accueil) ── */
+        
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: #111827;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, .3);
+            padding: 0 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 64px;
+        }
+        
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #fff;
+        }
+        
+        .brand svg {
+            width: 24px;
+            height: 24px;
+            fill: #1a56db;
+        }
+        
+        .nav-toggle {
+            display: none;
+            flex-direction: column;
+            gap: 5px;
+            cursor: pointer;
+            background: none;
+            border: none;
+            padding: 4px;
+        }
+        
+        .nav-toggle span {
+            display: block;
+            width: 24px;
+            height: 2px;
+            background: #fff;
+            border-radius: 2px;
+            transition: .3s;
+        }
+        
+        .nav-toggle.open span:nth-child(1) {
+            transform: translateY(7px) rotate(45deg);
+        }
+        
+        .nav-toggle.open span:nth-child(2) {
+            opacity: 0;
+        }
+        
+        .nav-toggle.open span:nth-child(3) {
+            transform: translateY(-7px) rotate(-45deg);
+        }
+        
+        .nav-menu {
+            display: flex;
+            align-items: center;
+            gap: .25rem;
+        }
+        
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: .4rem;
+            color: #d1d5db;
+            font-weight: 500;
+            font-size: .85rem;
+            padding: .45rem .7rem;
+            border-radius: 8px;
+            transition: background .2s, color .2s;
+        }
+        
+        .nav-link:hover,
+        .nav-link.active {
+            background: rgba(255, 255, 255, .1);
+            color: #fff;
+        }
+        
+        .nav-link.danger {
+            color: #f87171;
+        }
+        
+        .nav-link.danger:hover {
+            background: rgba(248, 113, 113, .15);
+            color: #f87171;
+        }
+        
+        .nav-link svg {
+            width: 16px;
+            height: 16px;
+        }
+        /* ── MESSAGES (identique accueil) ── */
+        
+        .messages {
+            padding: .75rem 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: .5rem;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        
+        .alert {
+            display: flex;
+            align-items: center;
+            gap: .75rem;
+            padding: .75rem 1rem;
+            border-radius: 8px;
+            font-size: .85rem;
+            font-weight: 500;
+        }
+        
+        .alert-success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        
+        .alert-error,
+        .alert-danger {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        
+        .alert-info {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+        
+        .alert svg {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+        }
+        
+        .alert-close {
+            margin-left: auto;
+            cursor: pointer;
+            background: none;
+            border: none;
+            color: inherit;
+            font-size: 1.2rem;
+            line-height: 1;
+            opacity: .6;
+        }
+        
+        .alert-close:hover {
+            opacity: 1;
+        }
+        /* ── CONTAINER ── */
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1rem;
+        }
+        /* ── CARTE D'INSCRIPTION ── */
+        
+        .register-container {
+            padding: 40px 0;
+            flex: 1;
+        }
+        
+        .register-card {
+            background: #fff;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+            max-width: 900px;
+            margin: 0 auto;
+            width: 100%;
+        }
+        
+        .register-header {
+            background: linear-gradient(135deg, #1e3a8a 0%, #1a56db 60%, #0891b2 100%);
+            color: #fff;
+            padding: 30px 30px;
+            text-align: center;
+        }
+        
+        .register-header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: .5rem;
+            flex-wrap: wrap;
+        }
+        
+        .register-header h1 svg {
+            width: 32px;
+            height: 32px;
+            fill: currentColor;
+        }
+        
+        .register-header p {
+            opacity: .9;
+            font-size: .95rem;
+        }
+        
+        .register-body {
+            padding: 35px 30px;
+        }
+        /* ── SÉLECTION DE PROFIL ── */
+        
+        .profile-selection {
+            margin-bottom: 30px;
+        }
+        
+        .profile-selection label {
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 12px;
+            display: block;
+            font-size: .95rem;
+        }
+        
+        .profile-options {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        .profile-card {
+            flex: 1;
+            min-width: 140px;
+            max-width: 200px;
+            background: #f8f9fa;
+            border: 2px solid var(--border);
+            border-radius: var(--radius);
+            padding: 18px 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all .3s ease;
+        }
+        
+        .profile-card:hover {
+            transform: translateY(-3px);
+            border-color: var(--primary);
+            box-shadow: var(--shadow);
+        }
+        
+        .profile-card.selected {
+            border-color: var(--primary);
+            background: linear-gradient(135deg, #1a56db, #0891b2);
+        }
+        
+        .profile-card.selected .profile-icon,
+        .profile-card.selected .profile-name {
+            color: #fff;
+        }
+        
+        .profile-icon {
+            font-size: 2.2rem;
+            margin-bottom: 8px;
+            color: var(--primary);
+        }
+        
+        .profile-name {
+            font-weight: 600;
+            color: var(--text);
+            font-size: .9rem;
+        }
+        /* ── FORMULAIRE ── */
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+        
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        
+        .form-group label {
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 6px;
+            display: block;
+            font-size: .9rem;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: .8rem 1rem;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: .95rem;
+            color: var(--text);
+            background: #fff;
+            outline: none;
+            transition: border-color .2s, box-shadow .2s;
+        }
+        
+        .form-control:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(26, 86, 219, .15);
+        }
+        
+        .form-control.error {
+            border-color: #dc3545;
+        }
+        
+        .error-text {
+            color: #dc3545;
+            font-size: .75rem;
+            margin-top: 4px;
+            display: block;
+        }
+        
+        .help-text {
+            font-size: .75rem;
+            color: var(--muted);
+            margin-top: 4px;
+        }
+        /* ── BOUTON ── */
+        
+        .btn-register {
+            background: linear-gradient(135deg, var(--primary), #0891b2);
+            color: #fff;
+            border: none;
+            padding: 1rem;
+            border-radius: 40px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            width: 100%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: .6rem;
+            transition: opacity .2s, transform .2s;
+            margin-top: 1rem;
+        }
+        
+        .btn-register:hover {
+            opacity: .9;
+            transform: translateY(-2px);
+        }
+        
+        .btn-register svg {
+            width: 20px;
+            height: 20px;
+            fill: currentColor;
+        }
+        /* ── LIEN CONNEXION ── */
+        
+        .login-link {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 25px;
+            border-top: 2px solid var(--border);
+            font-size: .9rem;
+            color: var(--muted);
+        }
+        
+        .login-link a {
+            color: var(--primary);
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: .4rem;
+            transition: color .2s;
+        }
+        
+        .login-link a:hover {
+            color: var(--primary-dark);
+        }
+        
+        .login-link svg {
+            width: 16px;
+            height: 16px;
+            fill: currentColor;
+        }
+        /* ── FOOTER (identique accueil) ── */
+        
+        .footer {
+            background: #111827;
+            color: #9ca3af;
+            padding: 2.5rem 1rem 1.5rem;
+            margin-top: auto;
+        }
+        
+        .footer-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            max-width: 1200px;
+            margin: 0 auto 1.5rem;
+        }
+        
+        .footer-brand {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: .75rem;
+        }
+        
+        .footer-desc {
+            font-size: .85rem;
+            line-height: 1.6;
+        }
+        
+        .footer-title {
+            color: #fff;
+            font-size: .95rem;
+            font-weight: 600;
+            margin-bottom: .8rem;
+        }
+        
+        .footer-links li {
+            margin-bottom: .5rem;
+        }
+        
+        .footer-links a {
+            font-size: .85rem;
+            color: #9ca3af;
+            transition: color .2s;
+            display: flex;
+            align-items: center;
+            gap: .4rem;
+        }
+        
+        .footer-links a:hover {
+            color: #fff;
+        }
+        
+        .footer-links svg {
+            width: 12px;
+            height: 12px;
+            flex-shrink: 0;
+        }
+        
+        .social-row {
+            display: flex;
+            gap: .8rem;
+            margin-top: .5rem;
+            flex-wrap: wrap;
+        }
+        
+        .social-row a {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, .08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background .2s, transform .2s;
+        }
+        
+        .social-row a:hover {
+            background: var(--primary);
+            transform: translateY(-3px);
+        }
+        
+        .social-row svg {
+            width: 16px;
+            height: 16px;
+            fill: currentColor;
+        }
+        
+        .footer-copy {
+            text-align: center;
+            font-size: .75rem;
+            border-top: 1px solid #1f2937;
+            padding-top: 1.2rem;
+        }
+        /* ── RESPONSIVE ── */
+        
+        @media (max-width: 768px) {
+            .navbar {
+                padding: 0 1rem;
+            }
+            .brand {
+                font-size: 1rem;
+            }
+            .brand svg {
+                width: 20px;
+                height: 20px;
+            }
+            .nav-toggle {
+                display: flex;
+            }
+            .nav-menu {
+                display: none;
+                position: absolute;
+                top: 64px;
+                left: 0;
+                right: 0;
+                background: #1f2937;
+                flex-direction: column;
+                align-items: stretch;
+                padding: .75rem 1rem;
+                gap: .25rem;
+            }
+            .nav-menu.open {
+                display: flex;
+            }
+            .nav-link {
+                justify-content: flex-start;
+                font-size: .9rem;
+                padding: .6rem .75rem;
+            }
+            .register-card {
+                max-width: 100%;
+                margin: 0 0.5rem;
+            }
+            .register-header {
+                padding: 25px 20px;
+            }
+            .register-header h1 {
+                font-size: 1.4rem;
+            }
+            .register-header h1 svg {
+                width: 26px;
+                height: 26px;
+            }
+            .register-body {
+                padding: 25px 20px;
+            }
+            .profile-options {
+                gap: 12px;
+            }
+            .profile-card {
+                min-width: 120px;
+                padding: 15px 12px;
+            }
+            .profile-icon {
+                font-size: 1.8rem;
+            }
+            .profile-name {
+                font-size: .85rem;
+            }
+            .form-row {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
+            .footer-grid {
+                grid-template-columns: 1fr;
+                text-align: center;
+            }
+            .footer-links a {
+                justify-content: center;
+            }
+            .social-row {
+                justify-content: center;
+            }
+            .footer-brand {
+                text-align: center;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .register-container {
+                padding: 20px 0;
+            }
+            .register-card {
+                margin: 0 0.5rem;
+            }
+            .register-header {
+                padding: 20px 15px;
+            }
+            .register-header h1 {
+                font-size: 1.2rem;
+            }
+            .register-header h1 svg {
+                width: 22px;
+                height: 22px;
+            }
+            .register-header p {
+                font-size: .8rem;
+            }
+            .register-body {
+                padding: 20px 15px;
+            }
+            .profile-options {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .profile-card {
+                min-width: auto;
+                max-width: none;
+                padding: 14px 12px;
+            }
+            .profile-icon {
+                font-size: 1.6rem;
+            }
+            .profile-name {
+                font-size: .85rem;
+            }
+            .form-control {
+                padding: .7rem .8rem;
+                font-size: .9rem;
+            }
+            .btn-register {
+                padding: .8rem;
+                font-size: .95rem;
+            }
+            .login-link {
+                font-size: .85rem;
+                margin-top: 20px;
+                padding-top: 18px;
+            }
+            .footer {
+                padding: 2rem 1rem 1rem;
+            }
+        }
+        
+        @media (min-width: 769px) and (max-width: 1024px) {
+            .register-card {
+                max-width: 800px;
+            }
+            .form-row {
+                gap: 1.2rem;
+            }
+        }
+        
+        @media (min-width: 1025px) {
+            .register-card {
+                max-width: 900px;
+            }
+            .form-row {
+                gap: 1.5rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    {% load static %}
+
+    <nav class="navbar">
+        <a class="brand" href="{% url 'accueil' %}">
+            <img src="{% static 'profil/logo.png' %}" alt="Immo Gestion" style="height: 105px; width: auto; object-fit: contain;">
+        </a>
+        <button class="nav-toggle" id="navToggle" aria-label="Menu">
+        <span></span><span></span><span></span>
+    </button>
+        <ul class="nav-menu" id="navMenu">
+            <li>
+                <a class="nav-link {% if request.resolver_match.url_name == 'accueil' %}active{% endif %}" href="{% url 'accueil' %}">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg> Accueil
+                </a>
+            </li>
+            <li>
+                <a class="nav-link {% if request.resolver_match.url_name == 'propos' %}active{% endif %}" href="{% url 'propos' %}">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg> À propos
+                </a>
+            </li>
+            {% if user.is_authenticated %}
+            <li>
+                <a class="nav-link" href="
+                {% if user.profil.role == 'bailleur' %}{% url 'bailleur' %}
+                {% elif user.profil.role == 'agent' %}{% url 'agent' %}
+                {% elif user.profil.role == 'manager' %}{% url 'manager' %}
+                {% else %}{% url 'client' %}{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg> Dashboard
+                </a>
+            </li>
+            <li>
+                <a class="nav-link danger" href="{% url 'deconnexion' %}">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5-5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg> Déconnexion
+                </a>
+            </li>
+            {% else %}
+            <li>
+                <a class="nav-link {% if request.resolver_match.url_name == 'inscription' %}active{% endif %}" href="{% url 'inscription' %}">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg> Inscription
+                </a>
+            </li>
+            <li>
+                <a class="nav-link {% if request.resolver_match.url_name == 'connexion' %}active{% endif %}" href="{% url 'connexion' %}">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 7L9.6 8.4l2.6 2.6H2v2h10.2l-2.6 2.6L11 17l5-5-5-5zm9 12h-8v2h8c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-8v2h8v14z"/></svg> Connexion
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    <!-- ── MESSAGES ── -->
+    {% if messages %}
+    <div class="messages">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }}">
+            {% if 'success' in message.tags %}
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg> {% elif 'error' in message.tags or 'danger' in message.tags %}
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg> {% else %}
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg> {% endif %} {{ message }}
+            <button class="alert-close" onclick="this.parentElement.remove()">✕</button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- ── CONTENU PRINCIPAL ── -->
+    <div class="container register-container">
+        <div class="register-card">
+            <div class="register-header">
+                <h1>
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg> Créer un compte
+                </h1>
+                <p>Rejoignez notre plateforme immobilière</p>
+            </div>
+
+            <div class="register-body">
+                <!-- Sélection du profil -->
+                <div class="profile-selection">
+                    <label>Je suis :</label>
+                    <div class="profile-options">
+                        <div class="profile-card" onclick="selectProfile('client')" id="card-client">
+                            <div class="profile-icon">👤</div>
+                            <div class="profile-name">Client</div>
+                        </div>
+                        <div class="profile-card" onclick="selectProfile('bailleur')" id="card-bailleur">
+                            <div class="profile-icon">👑</div>
+                            <div class="profile-name">Bailleur</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Formulaire -->
+                <form method="POST" id="inscriptionForm">
+                    {% csrf_token %}
+
+                    <!-- Champ caché pour le rôle -->
+                    <input type="hidden" name="role" id="id_role" value="client">
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="id_nom">Nom *</label>
+                            <input type="text" name="nom" id="id_nom" class="form-control {% if form.nom.errors %}error{% endif %}" value="{{ form.nom.value|default:'' }}" required> {% if form.nom.errors %}
+                            <span class="error-text">{{ form.nom.errors.0 }}</span> {% endif %}
+                        </div>
+                        <div class="form-group">
+                            <label for="id_prenom">Prénom *</label>
+                            <input type="text" name="prenom" id="id_prenom" class="form-control {% if form.prenom.errors %}error{% endif %}" value="{{ form.prenom.value|default:'' }}" required> {% if form.prenom.errors %}
+                            <span class="error-text">{{ form.prenom.errors.0 }}</span> {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="id_email">Email *</label>
+                        <input type="email" name="email" id="id_email" class="form-control {% if form.email.errors %}error{% endif %}" value="{{ form.email.value|default:'' }}" required> {% if form.email.errors %}
+                        <span class="error-text">{{ form.email.errors.0 }}</span> {% endif %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="id_username">Nom d'utilisateur *</label>
+                        <input type="text" name="username" id="id_username" class="form-control {% if form.username.errors %}error{% endif %}" value="{{ form.username.value|default:'' }}" required> {% if form.username.errors %}
+                        <span class="error-text">{{ form.username.errors.0 }}</span> {% endif %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="id_telephone">Téléphone *</label>
+                        <input type="tel" name="telephone" id="id_telephone" class="form-control {% if form.telephone.errors %}error{% endif %}" value="{{ form.telephone.value|default:'' }}" required> {% if form.telephone.errors %}
+                        <span class="error-text">{{ form.telephone.errors.0 }}</span> {% endif %}
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="id_password1">Mot de passe *</label>
+                            <input type="password" name="password1" id="id_password1" class="form-control {% if form.password1.errors %}error{% endif %}" required>
+                            <div class="help-text">Au moins 8 caractères</div>
+                            {% if form.password1.errors %}
+                            <span class="error-text">{{ form.password1.errors.0 }}</span> {% endif %}
+                        </div>
+                        <div class="form-group">
+                            <label for="id_password2">Confirmer le mot de passe *</label>
+                            <input type="password" name="password2" id="id_password2" class="form-control {% if form.password2.errors %}error{% endif %}" required> {% if form.password2.errors %}
+                            <span class="error-text">{{ form.password2.errors.0 }}</span> {% endif %}
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-register">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                        S'inscrire
+                    </button>
+                </form>
+
+                <!-- Lien connexion -->
+                <div class="login-link">
+                    Vous avez déjà un compte ?
+                    <a href="{% url 'connexion' %}">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 7L9.6 8.4l2.6 2.6H2v2h10.2l-2.6 2.6L11 17l5-5-5-5zm9 12h-8v2h8c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-8v2h8v14z"/></svg> Se connecter
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── FOOTER (identique accueil) ── -->
+    <footer class="footer">
+        <div class="footer-grid">
+            <div>
+                <div class="footer-brand">🏠 Agence Immobilière</div>
+                <p class="footer-desc">Votre partenaire de confiance pour tous vos projets immobiliers au Burkina Faso.</p>
+            </div>
+            <div>
+                <div class="footer-title">Liens rapides</div>
+                <ul class="footer-links">
+                    <li><a href="{% url 'accueil' %}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg> Accueil</a></li>
+                    <!--    <li><a href="{% url 'propos' %}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg> À propos</a></li>
+                    <li><a href="#"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg> Contact</a></li>-->
+                </ul>
+            </div>
+            <div>
+                <div class="footer-title">Contact</div>
+                <ul class="footer-links">
+                    <li><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>                        +226 54 79 14 68</li>
+                    <li><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg> sebgoelvis842@gmail.com</li>
+                    <li><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg> Ouagadougou,
+                        Burkina Faso</li>
+                </ul>
+            </div>
+            <div>
+                <div class="footer-title">Suivez-nous</div>
+                <div class="social-row">
+                    <a href="#" aria-label="Facebook">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"/></svg>
+                    </a>
+                    <a href="#" aria-label="Twitter/X">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                    </a>
+                    <a href="#" aria-label="Instagram">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                    </a>
+                    <a href="#" aria-label="LinkedIn">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="footer-copy">
+            <p>&copy; {% now "Y" %} Agence Immobilière — SEBGO ELVIS. Tous droits réservés.</p>
+        </div>
+    </footer>
+
+    <script>
+        // Hamburger (identique accueil)
+        const toggle = document.getElementById('navToggle');
+        const menu = document.getElementById('navMenu');
+        if (toggle && menu) {
+            toggle.addEventListener('click', () => {
+                toggle.classList.toggle('open');
+                menu.classList.toggle('open');
+            });
+        }
+
+        // Sélection du profil
+        function selectProfile(role) {
+            document.getElementById('id_role').value = role;
+            document.querySelectorAll('.profile-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            document.getElementById('card-' + role).classList.add('selected');
+        }
+
+        // Client par défaut
+        document.addEventListener('DOMContentLoaded', function() {
+            selectProfile('client');
+        });
+    </script>
+</body>
+
+</html>
