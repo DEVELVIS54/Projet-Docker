@@ -70,6 +70,15 @@ DATABASES = {
         'PORT': os.environ.get('DB_PORT', '5432'),
     }
 }
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+        'LOCATION': 'redis://{}:{}/1'.format(
+            os.environ.get('CACHE_HOST', 'localhost'),
+            os.environ.get('CACHE_PORT', '6379'),
+        ),
+    }
+}
 
 # Hashage — PBKDF2 SHA256 par défaut (Django), bcrypt en premier si installé
 PASSWORD_HASHERS = [
