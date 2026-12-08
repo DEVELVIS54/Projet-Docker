@@ -1,0 +1,2 @@
+# Scripts shell exécutés sous Linux (Render, Docker) : toujours en LF
+*.sh text eol=lf

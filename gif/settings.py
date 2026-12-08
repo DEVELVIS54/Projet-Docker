@@ -20,9 +20,27 @@ if not DEBUG and SECRET_KEY in (_DEV_SECRET, 'change-moi-en-production', ''):
         "DJANGO_SECRET_KEY manquante ou trop faible : définissez une vraie "
         "clé secrète dans le fichier .env avant de passer en production."
     )
-ALLOWED_HOSTS = os.environ.get(
-    'DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1,0.0.0.0'
-).split(',')
+ALLOWED_HOSTS = [
+    h.strip() for h in os.environ.get(
+        'DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1,0.0.0.0'
+    ).split(',') if h.strip()
+]
+
+# Origines autorisées pour les formulaires POST en HTTPS (connexion, etc.)
+CSRF_TRUSTED_ORIGINS = [
+    o.strip() for o in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',')
+    if o.strip()
+]
+
+# Render fournit automatiquement le nom d'hôte public du service
+# (ex. immo-gestion.onrender.com) : on l'autorise sans le saisir à la main.
+RENDER_EXTERNAL_HOSTNAME = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
+if RENDER_EXTERNAL_HOSTNAME:
+    if RENDER_EXTERNAL_HOSTNAME not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+    _render_origin = f'https://{RENDER_EXTERNAL_HOSTNAME}'
+    if _render_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(_render_origin)
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -36,6 +54,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    # Sert les fichiers statiques quand DEBUG=False (Render : pas de nginx)
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -64,28 +84,54 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'gif.wsgi.application'
 
-# Base de données PostgreSQL.
-# Valeurs par défaut = config locale actuelle. Lors de l'exercice Docker,
-# DB_HOST sera surchargé par le nom du service (ex: "database") via .env.
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': os.environ.get('POSTGRES_DB', 'immo_db'),
-        'USER': os.environ.get('POSTGRES_USER', 'immo_user'),
-        'PASSWORD': os.environ.get('POSTGRES_PASSWORD', ''),
-        'HOST': os.environ.get('DB_HOST', 'localhost'),
-        'PORT': os.environ.get('DB_PORT', '5432'),
+# Base de données PostgreSQL. Ordre de priorité :
+#   1. DATABASE_URL (Render + Neon : postgresql://...?sslmode=require)
+#   2. POSTGRES_DB / POSTGRES_USER / POSTGRES_PASSWORD / DB_HOST / DB_PORT
+#      (docker-compose, ou PostgreSQL local avec les valeurs par défaut)
+if os.environ.get('DATABASE_URL'):
+    import dj_database_url
+
+    DATABASES = {
+        'default': dj_database_url.config(
+            conn_max_age=60,
+            conn_health_checks=True,
+        )
     }
-}
-CACHES = {
-    'default': {
-        'BACKEND': 'django.core.cache.backends.redis.RedisCache',
-        'LOCATION': 'redis://{}:{}/1'.format(
-            os.environ.get('CACHE_HOST', 'localhost'),
-            os.environ.get('CACHE_PORT', '6379'),
-        ),
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': os.environ.get('POSTGRES_DB', 'immo_db'),
+            'USER': os.environ.get('POSTGRES_USER', 'immo_user'),
+            'PASSWORD': os.environ.get('POSTGRES_PASSWORD', ''),
+            'HOST': os.environ.get('DB_HOST', 'localhost'),
+            'PORT': os.environ.get('DB_PORT', '5432'),
+        }
     }
-}
+
+# Cache (accueil + anti brute-force de la connexion).
+#   - Redis si REDIS_URL ou CACHE_HOST est défini (docker-compose : service "cache")
+#   - sinon table de cache en base (Render, aucun service externe), partagée
+#     entre les workers gunicorn. À créer une fois : python manage.py createcachetable
+_REDIS_URL = os.environ.get('REDIS_URL')
+if not _REDIS_URL and os.environ.get('CACHE_HOST'):
+    _REDIS_URL = 'redis://{}:{}/1'.format(
+        os.environ['CACHE_HOST'], os.environ.get('CACHE_PORT', '6379')
+    )
+if _REDIS_URL:
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+            'LOCATION': _REDIS_URL,
+        }
+    }
+else:
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
+            'LOCATION': 'immo_cache',
+        }
+    }
 
 # Hashage — PBKDF2 SHA256 par défaut (Django), bcrypt en premier si installé
 PASSWORD_HASHERS = [
@@ -109,6 +155,17 @@ STATIC_URL  = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 STATICFILES_DIRS = [BASE_DIR / 'static'] if (BASE_DIR / 'static').exists() else []
 
+# En production : WhiteNoise sert les statiques compressés et versionnés (hash)
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {
+        'BACKEND': (
+            'django.contrib.staticfiles.storage.StaticFilesStorage' if DEBUG
+            else 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+        ),
+    },
+}
+
 # Uploads (images propriétés)
 MEDIA_URL  = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
@@ -116,6 +173,11 @@ MEDIA_ROOT = BASE_DIR / 'media'
 # Helper: lecture d'un booléen depuis l'environnement
 def _env_bool(name, default=False):
     return os.environ.get(name, str(default)).lower() in ('1', 'true', 'yes', 'on')
+
+# Faire servir /media/ par Django quand DEBUG=False (Render : pas de nginx).
+# Les photos des biens de démo sont versionnées dans media/images_proprietes/.
+# Inutile avec docker-compose : nginx sert déjà /media/.
+SERVE_MEDIA = _env_bool('SERVE_MEDIA', False)
 
 # Sessions
 SESSION_ENGINE         = 'django.contrib.sessions.backends.db'
@@ -134,6 +196,11 @@ SECURE_CONTENT_TYPE_NOSNIFF     = True
 X_FRAME_OPTIONS                 = 'DENY'
 # nginx termine le TLS et transmet X-Forwarded-Proto → Django sait qu'on est en HTTPS
 SECURE_PROXY_SSL_HEADER         = ('HTTP_X_FORWARDED_PROTO', 'https')
+SECURE_REDIRECT_EXEMPT          = [r'^healthz/$']   # sonde de santé de l'hébergeur
+if SECURE_SSL_REDIRECT:
+    SECURE_HSTS_SECONDS            = 31536000       # 1 an
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD            = True
 
 # Journalisation : les erreurs applicatives vont dans les logs (docker logs),
 # jamais exposées à l'utilisateur.

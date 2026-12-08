@@ -1,7 +1,7 @@
-django
-gunicorn
-psycopg2-binary
-dj-database-url
-whitenoise
-Pillow
-redis
+django>=5.2,<6.2
+gunicorn>=22.0
+psycopg2-binary>=2.9.10
+dj-database-url>=2.1
+whitenoise>=6.6
+Pillow>=10.0
+redis>=5.0

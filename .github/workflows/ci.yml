@@ -1,0 +1,99 @@
+# Intégration continue du site de gestion immobilière.
+# À chaque push ou pull request sur main : tests sur PostgreSQL (comme Neon en ligne),
+# vérification de la config de production, puis build Render simulé + test de démarrage.
+# Render est réglé sur "autoDeployTrigger: checksPass" (render.yaml) : il ne déploie
+# que si ce workflow est vert.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests et build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: immo
+          POSTGRES_PASSWORD: immo
+          POSTGRES_DB: immo
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U immo"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # Valeurs factices propres au CI : aucun vrai secret n'est utilisé ici.
+      DATABASE_URL: postgresql://immo:immo@localhost:5432/immo
+      DJANGO_SECRET_KEY: ci-only-not-a-secret-0123456789-abcdefghijklmnopqrstuvwxyz
+      DJANGO_DEBUG: "True"
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Installer les dépendances
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Vérifier qu'aucune migration ne manque
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Lancer les tests
+        run: python manage.py test --verbosity 2
+
+      - name: Vérifier la config de production
+        env:
+          DJANGO_DEBUG: "False"
+          DJANGO_ALLOWED_HOSTS: immo-gestion.onrender.com
+          COOKIE_SECURE: "True"
+          SSL_REDIRECT: "True"
+        run: python manage.py check --deploy --fail-level WARNING
+
+      - name: Simuler le build Render (build.sh)
+        env:
+          DJANGO_DEBUG: "False"
+          DEMO_PASSWORD: ci-demo-password-1234
+        run: bash build.sh
+
+      - name: Démarrer gunicorn et tester les pages
+        env:
+          DJANGO_DEBUG: "False"
+          SERVE_MEDIA: "True"
+          DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+        run: |
+          gunicorn gif.wsgi:application --bind 127.0.0.1:8000 --workers 2 --threads 2 --worker-class gthread --daemon --pid gunicorn.pid
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8000/healthz/ && break; sleep 1; done
+          photo=$(curl -fsS http://127.0.0.1:8000/ | grep -o '/media/images_proprietes/[^"]*' | head -n 1)
+          echo "Photo testée : $photo"
+          [ -n "$photo" ] || exit 1
+          for url in /healthz/ / /connexion/ /inscription/ /propos/ "$photo"; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8000$url")
+            echo "$url -> $code"
+            [ "$code" = "200" ] || exit 1
+          done
+          kill "$(cat gunicorn.pid)"

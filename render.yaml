@@ -1,0 +1,39 @@
+# Blueprint Render : https://render.com/docs/blueprint-spec
+# Base de données : Neon Free (PAS la base Postgres gratuite de Render, qui expire après 30 jours).
+services:
+  - type: web
+    name: immo-gestion
+    runtime: python
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: bash build.sh
+    # 512 Mo de RAM sur le plan Free : 2 workers x 2 threads suffisent pour une démo
+    startCommand: >-
+      gunicorn gif.wsgi:application
+      --bind 0.0.0.0:$PORT
+      --workers 2 --threads 2 --worker-class gthread
+      --timeout 90 --max-requests 500 --max-requests-jitter 50
+    healthCheckPath: /healthz/
+    autoDeployTrigger: checksPass    # déploie seulement si la GitHub Action (CI) est verte
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.3
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true          # Render génère une clé aléatoire
+      # DJANGO_ALLOWED_HOSTS inutile : l'hôte .onrender.com est ajouté automatiquement
+      # (RENDER_EXTERNAL_HOSTNAME, voir gif/settings.py)
+      - key: COOKIE_SECURE
+        value: "True"
+      - key: SSL_REDIRECT
+        value: "True"
+      - key: SERVE_MEDIA
+        value: "True"                # photos des biens servies par Django (pas de nginx)
+      # Pas de Redis : sans REDIS_URL / CACHE_HOST, le cache utilise une table en base.
+      # --- À saisir à la main dans le tableau de bord (secrets) ---
+      - key: DATABASE_URL            # chaîne de connexion Neon (?sslmode=require)
+        sync: false
+      - key: DEMO_PASSWORD           # mot de passe des comptes demo_client, demo_bailleur...
+        sync: false

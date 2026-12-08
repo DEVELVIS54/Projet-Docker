@@ -1,0 +1,36 @@
+# Garde le site immobilier éveillé sur Render Free pendant les heures où les recruteurs regardent.
+# Render endort le site après 15 min sans visite (réveil ~1 min) : on le visite toutes les 10 min,
+# du lundi au vendredi, de 7 h à 20 h (UTC = heure de Ouagadougou).
+# Hors de ces heures, le site dort : ça économise les 750 h gratuites par mois du compte Render
+# (partagées avec EASY CV, qui a le même réveil : environ 2 x 290 h par mois).
+# GitHub peut retarder un peu les tâches planifiées, et les met en pause après 60 jours
+# sans commit sur le dépôt : onglet Actions > Keep-alive > « Enable workflow » pour relancer.
+#
+# À FAIRE après la création du service Render : remplacer l'URL ci-dessous par la vraie
+# adresse affichée par Render (ex. https://immo-gestion-xxxx.onrender.com).
+name: Keep-alive
+
+on:
+  schedule:
+    - cron: "*/10 7-19 * * 1-5"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: keep-alive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    name: Ping /healthz/
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Visiter le site
+        run: |
+          # --max-time 90 : laisse le temps à Render de réveiller le site s'il dormait.
+          # Échec (et e-mail de GitHub) seulement si le site ne répond pas après 3 essais.
+          curl -fsS --retry 3 --retry-delay 10 --retry-all-errors --max-time 90 \
+            -o /dev/null -w "HTTP %{http_code} en %{time_total}s\n" \
+            https://immo-gestion.onrender.com/healthz/
