@@ -8,11 +8,18 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # exactement le comportement actuel du projet.
 # Plus tard (exercice Docker), il suffira de définir ces variables
 # dans le fichier .env / docker-compose.yml pour les surcharger.
-SECRET_KEY = os.environ.get(
-    'DJANGO_SECRET_KEY',
-    'd$irgqs^op+=5okx1@ov@r11_q+t*86dbu^8j@o=2u8_q0@(+o',
-)
 DEBUG = os.environ.get('DJANGO_DEBUG', 'True') == 'True'
+
+# SÉCURITÉ: la clé secrète doit venir de l'environnement.
+# En local (DEBUG), une clé de secours est tolérée ; en production, une
+# vraie clé DJANGO_SECRET_KEY est OBLIGATOIRE (sinon l'app refuse de démarrer).
+_DEV_SECRET = 'dev-only-insecure-key-ne-pas-utiliser-en-production'
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', _DEV_SECRET)
+if not DEBUG and SECRET_KEY in (_DEV_SECRET, 'change-moi-en-production', ''):
+    raise RuntimeError(
+        "DJANGO_SECRET_KEY manquante ou trop faible : définissez une vraie "
+        "clé secrète dans le fichier .env avant de passer en production."
+    )
 ALLOWED_HOSTS = os.environ.get(
     'DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1,0.0.0.0'
 ).split(',')
@@ -65,7 +72,7 @@ DATABASES = {
         'ENGINE': 'django.db.backends.postgresql',
         'NAME': os.environ.get('POSTGRES_DB', 'immo_db'),
         'USER': os.environ.get('POSTGRES_USER', 'immo_user'),
-        'PASSWORD': os.environ.get('POSTGRES_PASSWORD', '5472'),
+        'PASSWORD': os.environ.get('POSTGRES_PASSWORD', ''),
         'HOST': os.environ.get('DB_HOST', 'localhost'),
         'PORT': os.environ.get('DB_PORT', '5432'),
     }
@@ -106,18 +113,44 @@ STATICFILES_DIRS = [BASE_DIR / 'static'] if (BASE_DIR / 'static').exists() else 
 MEDIA_URL  = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
+# Helper: lecture d'un booléen depuis l'environnement
+def _env_bool(name, default=False):
+    return os.environ.get(name, str(default)).lower() in ('1', 'true', 'yes', 'on')
+
 # Sessions
 SESSION_ENGINE         = 'django.contrib.sessions.backends.db'
 SESSION_COOKIE_AGE     = 86400       # 1 jour
-SESSION_COOKIE_SECURE  = False       # True en prod (HTTPS)
 SESSION_COOKIE_HTTPONLY = True
 CSRF_COOKIE_HTTPONLY   = False       # doit rester False pour les forms JS si besoin
 
-# Sécurité désactivée en local (activer en prod)
-SECURE_SSL_REDIRECT             = False
+# Sécurité des cookies / HTTPS — pilotée par l'environnement.
+# En local (HTTP) ces valeurs restent False ; en production derrière HTTPS,
+# il suffit de définir COOKIE_SECURE=True et SSL_REDIRECT=True dans le .env.
+SESSION_COOKIE_SECURE           = _env_bool('COOKIE_SECURE', False)
+CSRF_COOKIE_SECURE              = _env_bool('COOKIE_SECURE', False)
+SECURE_SSL_REDIRECT             = _env_bool('SSL_REDIRECT', False)
 SECURE_BROWSER_XSS_FILTER       = True
 SECURE_CONTENT_TYPE_NOSNIFF     = True
 X_FRAME_OPTIONS                 = 'DENY'
+# nginx termine le TLS et transmet X-Forwarded-Proto → Django sait qu'on est en HTTPS
+SECURE_PROXY_SSL_HEADER         = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+# Journalisation : les erreurs applicatives vont dans les logs (docker logs),
+# jamais exposées à l'utilisateur.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'simple': {'format': '[{levelname}] {asctime} {name}: {message}', 'style': '{'},
+    },
+    'handlers': {
+        'console': {'class': 'logging.StreamHandler', 'formatter': 'simple'},
+    },
+    'loggers': {
+        'SE':      {'handlers': ['console'], 'level': 'INFO', 'propagate': False},
+        'django.security': {'handlers': ['console'], 'level': 'WARNING', 'propagate': False},
+    },
+}
 
 # Auth
 from django.urls import reverse_lazy

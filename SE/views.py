@@ -7,10 +7,57 @@ from django.core.paginator import Paginator
 from django.db.models import Count, Q, Sum
 from django.utils import timezone
 from django.utils.html import escape
+from django.core.cache import cache
 from datetime import datetime, timedelta
 import time  # ← Ajoutez en haut du fichier avec les autres imports
+import logging
 from .models import Profil, Propriete, RendezVous, Categorie, Favori, Photo
 from .forms import InscriptionForm, ConnexionForm
+
+logger = logging.getLogger('SE')
+
+# ═══════════════════════════════════════════════════════════════
+# SÉCURITÉ — PROTECTION CONTRE LE BRUTE-FORCE
+# ═══════════════════════════════════════════════════════════════
+# Verrouillage temporaire basé sur le cache (Redis) après trop d'échecs
+# de connexion, par couple (adresse IP + identifiant saisi).
+
+LOGIN_MAX_ATTEMPTS = 5          # échecs tolérés avant verrouillage
+LOGIN_LOCKOUT_SECONDS = 300     # durée du verrouillage (5 min)
+
+
+def _client_ip(request):
+    """Récupère l'IP réelle du client, même derrière nginx/proxy."""
+    xff = request.META.get('HTTP_X_FORWARDED_FOR', '')
+    if xff:
+        return xff.split(',')[0].strip()
+    return request.META.get('REMOTE_ADDR', 'inconnue')
+
+
+def _bf_key(request, username):
+    return f"bf:{_client_ip(request)}:{(username or '').lower()}"
+
+
+def _bf_is_locked(request, username):
+    data = cache.get(_bf_key(request, username))
+    return bool(data) and data >= LOGIN_MAX_ATTEMPTS
+
+
+def _bf_register_failure(request, username):
+    key = _bf_key(request, username)
+    try:
+        count = cache.get(key, 0) + 1
+        cache.set(key, count, LOGIN_LOCKOUT_SECONDS)
+    except Exception:
+        count = 0
+    return count
+
+
+def _bf_reset(request, username):
+    try:
+        cache.delete(_bf_key(request, username))
+    except Exception:
+        pass
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -82,6 +129,19 @@ def connexion(request):
         return _redirect_by_role(request.user)
 
     if request.method == 'POST':
+        username_saisi = request.POST.get('username', '')
+
+        # SÉCURITÉ: blocage si trop d'échecs récents (anti-brute-force)
+        if _bf_is_locked(request, username_saisi):
+            logger.warning("Connexion bloquée (brute-force) ip=%s user=%s",
+                           _client_ip(request), username_saisi)
+            messages.error(
+                request,
+                "⛔ Trop de tentatives échouées. Réessayez dans quelques minutes."
+            )
+            return render(request, 'SE/connexion.html',
+                          {'form': ConnexionForm(), 'page_title': 'Connexion'})
+
         form = ConnexionForm(request, data=request.POST)
         if form.is_valid():
             user = authenticate(
@@ -89,11 +149,17 @@ def connexion(request):
                 password=form.cleaned_data['password'],
             )
             if user is not None and user.is_active:
+                _bf_reset(request, username_saisi)   # succès → on efface le compteur
                 login(request, user)
                 if not form.cleaned_data.get('remember_me'):
                     request.session.set_expiry(0)
                 messages.success(request, f"✅ Content de vous revoir {_safe(user.first_name)} !")
                 return _redirect_by_role(user)
+
+        # Échec: on incrémente le compteur et on avertit
+        _bf_register_failure(request, username_saisi)
+        logger.info("Échec de connexion ip=%s user=%s",
+                    _client_ip(request), username_saisi)
         messages.error(request, "❌ Identifiant ou mot de passe incorrect.")
     else:
         form = ConnexionForm()
@@ -146,23 +212,49 @@ def accueil(request):
     if zone_filtre:
         proprietes = proprietes.filter(adresse__icontains=zone_filtre)
 
-    # EF-E1: Propriétés par catégories pour mise en avant
-    proprietes_par_categorie = {}
-    for cat in Categorie.objects.all():
-        props = proprietes.filter(categorie=cat)[:6]
-        if props.exists():
-            proprietes_par_categorie[cat] = props
+    # Y a-t-il un filtre actif ? (la page d'accueil "nue" est la plus visitée)
+    sans_filtre = not any([type_filtre, usage_filtre, option_filtre, prix_max, zone_filtre])
 
-    # Statistiques
-    total_proprietes = proprietes.count()
-    total_bailleurs = User.objects.filter(profil__role='bailleur').count()
-    total_clients = User.objects.filter(profil__role='client').count()
+    # PERF: le regroupement par catégorie fait une requête par catégorie.
+    # Quand aucun filtre n'est actif (cas le plus fréquent), on met le
+    # résultat en cache quelques secondes (Redis) au lieu de le recalculer
+    # à chaque visite.
+    categories = list(Categorie.objects.all())
+
+    def _build_par_categorie():
+        data = {}
+        for cat in categories:
+            props = list(proprietes.filter(categorie=cat)[:6])
+            if props:
+                data[cat] = props
+        return data
+
+    if sans_filtre:
+        proprietes_par_categorie = cache.get_or_set(
+            'accueil_par_categorie', _build_par_categorie, 30
+        )
+        total_proprietes = cache.get_or_set(
+            'accueil_total_proprietes', lambda: proprietes.count(), 30
+        )
+    else:
+        proprietes_par_categorie = _build_par_categorie()
+        total_proprietes = proprietes.count()
+
+    # PERF: compteurs d'utilisateurs identiques pour tout le monde → cache 60s
+    total_bailleurs = cache.get_or_set(
+        'accueil_total_bailleurs',
+        lambda: User.objects.filter(profil__role='bailleur').count(), 60
+    )
+    total_clients = cache.get_or_set(
+        'accueil_total_clients',
+        lambda: User.objects.filter(profil__role='client').count(), 60
+    )
 
     context = {
         'proprietes': proprietes,
         'proprietes_par_categorie': proprietes_par_categorie,
         'dernieres_proprietes': proprietes[:6],
-        'categories': Categorie.objects.all(),
+        'categories': categories,
         'total_proprietes': total_proprietes,
         'total_bailleurs': total_bailleurs,
         'total_clients': total_clients,
@@ -386,9 +478,9 @@ def bailleur(request):
                 
                 messages.success(request, f"✅ Annonce déposée ! En attente de validation par un agent.")
             except ValueError as e:
-                messages.error(request, f"❌ Erreur de valeur : {str(e)}")
+                messages.error(request, logger.exception("Valeur invalide") or "❌ Valeur invalide dans le formulaire.")
             except Exception as e:
-                messages.error(request, f"❌ Erreur : {str(e)}")
+                messages.error(request, logger.exception("Erreur dashboard") or "❌ Une erreur est survenue.")
 
         # EF-C3: Modifier une annonce
         elif action == 'modifier':
@@ -420,9 +512,9 @@ def bailleur(request):
                 prop.save()
                 messages.success(request, f"✅ Annonce modifiée avec succès !")
             except ValueError as e:
-                messages.error(request, f"❌ Erreur de valeur : {str(e)}")
+                messages.error(request, logger.exception("Valeur invalide") or "❌ Valeur invalide dans le formulaire.")
             except Exception as e:
-                messages.error(request, f"❌ Erreur lors de la modification : {str(e)}")
+                messages.error(request, logger.exception("Erreur modification") or "❌ Erreur lors de la modification.")
 
         # EF-C3: Supprimer une annonce
         elif action == 'supprimer':
@@ -563,9 +655,9 @@ def agent(request):
                 messages.success(request, f"✅ Annonce agence {prop.get_type_bien_display()} ajoutée et publiée !")
 
             except ValueError as e:
-                messages.error(request, f"❌ Erreur de valeur : {str(e)}")
+                messages.error(request, logger.exception("Valeur invalide") or "❌ Valeur invalide dans le formulaire.")
             except Exception as e:
-                messages.error(request, f"❌ Erreur lors de l'ajout : {str(e)}")
+                messages.error(request, logger.exception("Erreur ajout") or "❌ Erreur lors de l'ajout.")
             
             return redirect('agent')
 
@@ -583,7 +675,7 @@ def agent(request):
             except Propriete.DoesNotExist:
                 messages.error(request, "❌ Annonce introuvable ou vous n'êtes pas autorisé.")
             except Exception as e:
-                messages.error(request, f"❌ Erreur lors du retrait : {str(e)}")
+                messages.error(request, logger.exception("Erreur retrait") or "❌ Erreur lors du retrait.")
             
             return redirect('agent')
 
@@ -721,7 +813,7 @@ def manager(request):
                 )
                 messages.success(request, f"✅ {_safe(role)} ajouté : {_safe(user.get_full_name())}")
             except Exception as e:
-                messages.error(request, f"❌ Erreur : {str(e)}")
+                messages.error(request, logger.exception("Erreur dashboard") or "❌ Une erreur est survenue.")
             
             return redirect('manager')
 
@@ -771,7 +863,7 @@ def manager(request):
             except User.DoesNotExist:
                 messages.error(request, "❌ Utilisateur introuvable.")
             except Exception as e:
-                messages.error(request, f"❌ Erreur : {str(e)}")
+                messages.error(request, logger.exception("Erreur dashboard") or "❌ Une erreur est survenue.")
             
             return redirect('manager')
 
@@ -800,7 +892,7 @@ def manager(request):
             except User.DoesNotExist:
                 messages.error(request, "❌ Utilisateur introuvable.")
             except Exception as e:
-                messages.error(request, f"❌ Erreur : {str(e)}")
+                messages.error(request, logger.exception("Erreur dashboard") or "❌ Une erreur est survenue.")
             
             return redirect('manager')
 
@@ -824,7 +916,7 @@ def manager(request):
             except User.DoesNotExist:
                 messages.error(request, "❌ Client ou agent introuvable.")
             except Exception as e:
-                messages.error(request, f"❌ Erreur : {str(e)}")
+                messages.error(request, logger.exception("Erreur dashboard") or "❌ Une erreur est survenue.")
             
             return redirect('manager')
 
@@ -850,7 +942,7 @@ def manager(request):
             except User.DoesNotExist:
                 messages.error(request, "❌ Client ou agent introuvable.")
             except Exception as e:
-                messages.error(request, f"❌ Erreur : {str(e)}")
+                messages.error(request, logger.exception("Erreur dashboard") or "❌ Une erreur est survenue.")
             
             return redirect('manager')
 
@@ -866,7 +958,7 @@ def manager(request):
                 prop.retirer()
                 messages.success(request, f"✅ Annonce {prop.get_type_bien_display()} retirée.")
             except Exception as e:
-                messages.error(request, f"❌ Erreur : {str(e)}")
+                messages.error(request, logger.exception("Erreur dashboard") or "❌ Une erreur est survenue.")
             
             return redirect('manager')
 

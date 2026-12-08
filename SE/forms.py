@@ -14,14 +14,19 @@ class InscriptionForm(UserCreationForm):
     """
     
     # Champs supplémentaires pour l'inscription
+    # SÉCURITÉ: l'inscription publique ne doit JAMAIS permettre de choisir
+    # un rôle à privilèges (agent/manager). Seuls Client et Bailleur sont
+    # autorisés ici. Les comptes agent/manager sont créés par un Manager
+    # depuis son tableau de bord.
     ROLE_CHOICES = [
         ('', '--- Choisir votre profil ---'),
         ('client', '👤 Client'),
         ('bailleur', '👑 Bailleur'),
-        ('agent', '🤝 Agent'),
-        ('manager', '👨‍💼 Manager'),
     ]
-    
+
+    # Rôles acceptés côté serveur (défense en profondeur, indépendante du HTML)
+    ROLES_AUTORISES = {'client', 'bailleur'}
+
     # Champ pour le rôle
     role = forms.ChoiceField(
         choices=ROLE_CHOICES,
@@ -31,6 +36,13 @@ class InscriptionForm(UserCreationForm):
             'id': 'id_role_field'
         })
     )
+
+    def clean_role(self):
+        """SÉCURITÉ: rejette tout rôle à privilèges forcé via le POST."""
+        role = self.cleaned_data.get('role')
+        if role not in self.ROLES_AUTORISES:
+            raise ValidationError("Rôle non autorisé pour une inscription.")
+        return role
     
     # Champ téléphone
     telephone = forms.CharField(
