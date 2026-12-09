@@ -21,8 +21,8 @@
         
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            color: #333;
-            background: #f8f9fa;
+            color: #1f2937;
+            background: #f8fafc;
             min-height: 100vh;
             display: flex;
             flex-direction: column;
@@ -180,7 +180,7 @@
         
         .alert-info {
             background: #dbeafe;
-            color: #1e40af;
+            color: #1340a8;
         }
         
         .alert svg {
@@ -213,7 +213,7 @@
         .main-content {
             flex: 1;
             padding: 30px;
-            background: #f8f9fa;
+            background: #f8fafc;
             min-width: 0;
             width: 100%;
         }
@@ -302,7 +302,7 @@
             left: 0;
             right: 0;
             height: 4px;
-            background: linear-gradient(135deg, var(--primary), #0891b2);
+            background: linear-gradient(135deg, var(--primary), #1a56db);
         }
         
         .stat-icon {
@@ -432,7 +432,7 @@
         }
         
         .badge-publiee {
-            background: linear-gradient(135deg, #059669, #10b981);
+            background: linear-gradient(135deg, #1b8a4e, #1b8a4e);
             color: white;
         }
         
@@ -442,7 +442,7 @@
         }
         
         .badge-info {
-            background: linear-gradient(135deg, #2563eb, #3b82f6);
+            background: linear-gradient(135deg, #1a56db, #1a56db);
             color: white;
         }
         /* ── Icon buttons ── */
@@ -477,7 +477,7 @@
         }
         
         .btn-icon.delete {
-            background: #ef4444;
+            background: #dc2626;
         }
         
         .btn-icon.delete:hover {
@@ -513,7 +513,7 @@
         
         .modal-header {
             padding: 20px 25px;
-            background: linear-gradient(135deg, var(--primary), #0891b2);
+            background: linear-gradient(135deg, var(--primary), #1a56db);
             color: white;
             border-radius: var(--radius) var(--radius) 0 0;
             display: flex;
@@ -609,7 +609,7 @@
             text-align: center;
             transition: all 0.3s;
             cursor: pointer;
-            background: #fafafa;
+            background: #f8fafc;
         }
         
         .file-input-wrapper:hover {
@@ -670,7 +670,7 @@
         
         .btn-success {
             padding: 10px 20px;
-            background: linear-gradient(135deg, #059669, #10b981);
+            background: linear-gradient(135deg, #1b8a4e, #1b8a4e);
             border: none;
             border-radius: 30px;
             color: white;
@@ -732,7 +732,7 @@
         
         .page-link:hover,
         .page-link.active {
-            background: linear-gradient(135deg, var(--primary), #0891b2);
+            background: linear-gradient(135deg, var(--primary), #1a56db);
             color: white;
             border-color: transparent;
             transform: translateY(-2px);
@@ -995,7 +995,7 @@
                     <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
                         <span class="badge badge-en-attente">⏳ {{ total_en_attente|default:"0" }} en attente</span>
                         <span class="badge badge-publiee">✓ {{ total_publiees|default:"0" }} publiée{{ total_publiees|pluralize:"s" }}</span>
-                        <button class="action-btn" onclick="openModal('ajout')" style="padding: 8px 18px; font-size: 0.85rem; background: linear-gradient(135deg, var(--primary), #0891b2); color: white; border: none; border-radius: 30px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; transition: all 0.3s;">
+                        <button class="action-btn" onclick="openModal('ajout')" style="padding: 8px 18px; font-size: 0.85rem; background: linear-gradient(135deg, var(--primary), #1a56db); color: white; border: none; border-radius: 30px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; transition: all 0.3s;">
                             <svg viewBox="0 0 24 24" fill="currentColor" style="width: 14px; height: 14px;"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
                             Nouvelle annonce
                         </button>
@@ -1045,7 +1045,7 @@
                                 <tr>
                                     <td colspan="6" style="text-align: center; color: var(--muted); padding: 30px;">
                                         Aucune annonce enregistrée.
-                                        <button class="action-btn" onclick="openModal('ajout')" style="padding: 6px 16px; font-size: 0.8rem; display: inline-flex; margin-left: 10px; background: linear-gradient(135deg, var(--primary), #0891b2); color: white; border: none; border-radius: 30px; font-weight: 600; cursor: pointer; align-items: center; gap: 8px;">
+                                        <button class="action-btn" onclick="openModal('ajout')" style="padding: 6px 16px; font-size: 0.8rem; display: inline-flex; margin-left: 10px; background: linear-gradient(135deg, var(--primary), #1a56db); color: white; border: none; border-radius: 30px; font-weight: 600; cursor: pointer; align-items: center; gap: 8px;">
                                             <svg viewBox="0 0 24 24" fill="currentColor" style="width: 14px; height: 14px;"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
                                             Déposer une annonce
                                         </button>
@@ -1155,7 +1155,7 @@
                         </div>
                         <small class="form-text">Formats acceptés : JPG, PNG, GIF • Sélectionnez plusieurs photos (Ctrl+clic)</small>
                     </div>
-                    <div class="info-note" style="background: #dbeafe; border-radius: 10px; padding: 12px; font-size: 0.85rem; color: #1e40af; display: flex; align-items: center; gap: 10px; margin-top: 10px;">
+                    <div class="info-note" style="background: #dbeafe; border-radius: 10px; padding: 12px; font-size: 0.85rem; color: #1340a8; display: flex; align-items: center; gap: 10px; margin-top: 10px;">
                         <svg viewBox="0 0 24 24" fill="currentColor" style="width: 18px; height: 18px;"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
                         <span>L'annonce sera mise en <strong>attente de validation</strong> et ne sera pas visible publiquement tant qu'un agent ne l'aura pas validée.</span>
                     </div>
